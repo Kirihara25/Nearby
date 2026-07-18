@@ -1,0 +1,1 @@
+export default function Loading() { return <main className="page-shell grid min-h-dvh place-items-center"><div className="text-center"><div className="skeleton mx-auto h-14 w-14 rounded-2xl"/><p className="mt-4 font-bold text-slate-600">Nearby 正在准备现场…</p></div></main>; }

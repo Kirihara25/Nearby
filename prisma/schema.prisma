@@ -1,0 +1,153 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EventCategory {
+  EVENT @map("event")
+  MUSIC @map("music")
+  FOOD @map("food")
+  EXHIBITION @map("exhibition")
+  TRAFFIC @map("traffic")
+  OTHER @map("other")
+  @@map("event_category")
+}
+
+enum EventStatus {
+  ACTIVE @map("active")
+  ENDED @map("ended")
+  @@map("event_status")
+}
+
+enum NotificationType {
+  FOLLOWED @map("followed")
+  EVENT_COMMENTED @map("event_commented")
+  @@map("notification_type")
+}
+
+model User {
+  id String @id @db.Uuid
+  username String @unique @db.Citext
+  displayName String @map("display_name") @db.Text
+  avatarPath String? @map("avatar_path") @db.Text
+  bio String? @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  events Event[]
+  comments Comment[]
+  likes EventLike[]
+  bookmarks EventBookmark[]
+  followingRelations Follow[] @relation("Follower")
+  followerRelations Follow[] @relation("Following")
+  receivedNotifications Notification[] @relation("NotificationRecipient")
+  actedNotifications Notification[] @relation("NotificationActor")
+  @@map("profiles")
+}
+
+model Event {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  creatorId String @map("creator_id") @db.Uuid
+  title String @db.Text
+  description String @db.Text
+  category EventCategory
+  status EventStatus @default(ACTIVE)
+  location Unsupported("geography(Point,4326)")
+  addressLabel String? @map("address_label") @db.Text
+  startAt DateTime @map("start_at") @db.Timestamptz(6)
+  endAt DateTime? @map("end_at") @db.Timestamptz(6)
+  endedAt DateTime? @map("ended_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Restrict)
+  images EventImage[]
+  comments Comment[]
+  likes EventLike[]
+  bookmarks EventBookmark[]
+  notifications Notification[]
+  @@index([creatorId, createdAt])
+  @@map("events")
+}
+
+model EventImage {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId String @map("event_id") @db.Uuid
+  storagePath String @unique @map("storage_path") @db.Text
+  sortOrder Int @default(0) @map("sort_order") @db.SmallInt
+  altText String? @map("alt_text") @db.Text
+  width Int?
+  height Int?
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  @@unique([eventId, sortOrder])
+  @@map("event_images")
+}
+
+model Comment {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  eventId String @map("event_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  content String @db.Text
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  notifications Notification[]
+  @@index([eventId, createdAt])
+  @@map("comments")
+}
+
+model EventLike {
+  eventId String @map("event_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([eventId, userId])
+  @@index([userId, createdAt])
+  @@map("event_likes")
+}
+
+model EventBookmark {
+  eventId String @map("event_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@id([eventId, userId])
+  @@index([userId, createdAt])
+  @@map("event_bookmarks")
+}
+
+model Follow {
+  followerId String @map("follower_id") @db.Uuid
+  followingId String @map("following_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  follower User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+  @@id([followerId, followingId])
+  @@index([followingId, createdAt])
+  @@map("follows")
+}
+
+model Notification {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String @map("recipient_id") @db.Uuid
+  actorId String? @map("actor_id") @db.Uuid
+  type NotificationType
+  eventId String? @map("event_id") @db.Uuid
+  commentId String? @map("comment_id") @db.Uuid
+  readAt DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  recipient User @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor User? @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  event Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: SetNull)
+  @@index([recipientId, readAt, createdAt])
+  @@map("notifications")
+}

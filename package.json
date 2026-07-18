@@ -1,0 +1,52 @@
+{
+  "name": "nearby",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@10.9.8",
+  "engines": {
+    "node": "22.x",
+    "npm": "10.x"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "audit:prod": "npm audit --omit=dev --audit-level=high",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --configLoader runner",
+    "test:smoke": "vitest run --configLoader runner tests/integration/stable-v1.smoke.test.ts",
+    "db:reset": "supabase db reset",
+    "test:db": "supabase test db",
+    "test:db:auth": "node supabase/tests/auth/seed-login.mjs",
+    "prisma:generate": "prisma generate",
+    "prisma:validate": "prisma validate"
+  },
+  "dependencies": {
+    "@prisma/client": "^7.0.0",
+    "@supabase/ssr": "^0.7.0",
+    "@supabase/supabase-js": "^2.50.0",
+    "@tailwindcss/postcss": "^4.3.2",
+    "@tanstack/react-query": "^5.101.2",
+    "maplibre-gl": "^5.24.0",
+    "next": "^16.1.5",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-hook-form": "^7.81.0",
+    "tailwindcss": "^4.3.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "dotenv": "^17.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.1.5",
+    "prisma": "^7.0.0",
+    "supabase": "2.109.1",
+    "typescript": "^5.7.0",
+    "vitest": "^3.0.0"
+  }
+}
