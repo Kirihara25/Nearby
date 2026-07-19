@@ -19,20 +19,20 @@ env:
   NODE_VERSION: 22.23.1
 
 jobs:
-  quality:
-    name: Quality gates
+  lint:
+    name: Lint
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     env:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-anon-key
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -58,8 +58,48 @@ jobs:
       - name: ESLint check
         run: npm run lint
 
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-anon-key
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Test
         run: npm test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-public-anon-key
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
 
       - name: Production build
         run: npm run build
@@ -103,17 +143,21 @@ jobs:
   merge-gate:
     name: Merge gate
     if: always()
-    needs: [quality, database]
+    needs: [lint, test, build, database]
     runs-on: ubuntu-latest
     steps:
       - name: Require every CI job to pass
         env:
-          QUALITY_RESULT: ${{ needs.quality.result }}
+          LINT_RESULT: ${{ needs.lint.result }}
+          TEST_RESULT: ${{ needs.test.result }}
+          BUILD_RESULT: ${{ needs.build.result }}
           DATABASE_RESULT: ${{ needs.database.result }}
         shell: bash
         run: |
-          echo "Quality: ${QUALITY_RESULT}"
+          echo "Lint: ${LINT_RESULT}"
+          echo "Test: ${TEST_RESULT}"
+          echo "Build: ${BUILD_RESULT}"
           echo "Database: ${DATABASE_RESULT}"
-          if [[ "${QUALITY_RESULT}" != "success" || "${DATABASE_RESULT}" != "success" ]]; then
+          if [[ "${LINT_RESULT}" != "success" || "${TEST_RESULT}" != "success" || "${BUILD_RESULT}" != "success" || "${DATABASE_RESULT}" != "success" ]]; then
             exit 1
           fi
