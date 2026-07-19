@@ -1,5 +1,11 @@
 # Nearby
 
+[![CI](https://github.com/Kirihara25/Nearby/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kirihara25/Nearby/actions/workflows/ci.yml)
+
+- 在线演示：[nearby-rouge.vercel.app](https://nearby-rouge.vercel.app)
+- 源码仓库：[Kirihara25/Nearby](https://github.com/Kirihara25/Nearby)
+- 发布状态与验证记录：[Release Checklist](./docs/Release%20Checklist.md)
+
 Nearby 是一个面向城市用户的地理事件社交 Web App。用户可以在地图上发现附近事件，创建和管理事件，并完成点赞、评论与关注等互动。项目采用模块化单体架构，适合作为可公开演示、可独立部署的全栈作品。
 
 ## 功能列表
