@@ -1,5 +1,11 @@
 # Nearby
 
+[![CI](https://github.com/Kirihara25/Nearby/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Kirihara25/Nearby/actions/workflows/ci.yml)
+
+- 在线演示：[nearby-rouge.vercel.app](https://nearby-rouge.vercel.app)
+- 源码仓库：[Kirihara25/Nearby](https://github.com/Kirihara25/Nearby)
+- 发布状态与验证记录：[Release Checklist](./docs/Release%20Checklist.md)
+
 Nearby 是一个面向城市用户的地理事件社交 Web App。用户可以在地图上发现附近事件，创建和管理事件，并完成点赞、评论与关注等互动。项目采用模块化单体架构，适合作为可公开演示、可独立部署的全栈作品。
 
 ## 功能列表
@@ -118,6 +124,7 @@ npm exec supabase -- stop
 | `SMOKE_EMAIL` / `SMOKE_PASSWORD` | 仅 smoke | 测试秘密 | 已确认的测试账号 |
 | `SMOKE_TARGET_USER_ID` | 仅 smoke | 测试环境 | 另一个测试用户 ID |
 | `SMOKE_TARGET_EMAIL` / `SMOKE_TARGET_PASSWORD` | 否 | 测试秘密 | 启用跨用户 403 smoke |
+| `SMOKE_VERCEL_BYPASS_SECRET` | 否 | 测试秘密 | 仅用于受 Vercel Deployment Protection 保护的 Preview；不要提交到 Git |
 
 `NEXT_PUBLIC_*` 会进入浏览器包，绝不能用于数据库密码、Supabase Access Token、Service Role Key 或 Vercel Token。生产、Preview 和本地开发应使用不同的 Supabase 项目或隔离环境。
 

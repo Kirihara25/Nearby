@@ -1,96 +1,52 @@
 # Nearby Release Readiness Report
 
-> 日期：2026-07-18  
-> 负责人：Platform / DevOps  
-> 评估范围：工程化、环境配置、CI/CD、生产构建与发布准备  
+> 更新日期：2026-07-19
+>
+> 负责人：Platform / DevOps
+>
+> 范围：GitHub、CI/CD、Supabase、Vercel、生产验证
+>
 > 业务逻辑变更：无
 
-## 1. 结论
+## 结论
 
-**仓库工程化状态：READY FOR CI。** Node/npm、环境变量模板、GitHub Actions、README、部署步骤和回滚方案已经补齐；TypeScript、ESLint、单元测试和 Next.js 生产构建在本次工作区通过。
+**发布基础设施已就绪。** GitHub 仓库、CI、数据库 Job、`main` 合并门禁、Supabase Production schema、Vercel Git Integration 和生产环境变量均已配置。
 
-**实际生产发布状态：NO-GO，等待外部发布门禁。** 当前工作区不是可连接的 Git 仓库，且未提供 GitHub、Vercel、Production Supabase 或域名上下文，因此不能验证远端 CI、Branch Protection、真实数据库 Migration、Preview smoke 和 Production 日志。以下第 5 节全部完成后才能改为 GO。
+当前发布判定为 **CONDITIONAL GO**：远端 CI 与数据库验证已经通过；最终 GO 取决于本次文档分支的 Vercel Preview 冒烟、合并后的 Production 重新部署与生产冒烟。逐项证据见 [`Release Checklist.md`](./Release%20Checklist.md)。
 
-## 2. 已完成的工程化变更
+## 已验证结果
 
-| 项目 | 状态 | 证据 |
+| 检查 | 结果 | 证据 |
 |---|---|---|
-| Node 规范 | 完成 | `.nvmrc` 固定 22.23.1，`package.json` 使用 Node 22.x |
-| npm 规范 | 完成 | `packageManager` 固定 npm 10.9.8，engine 限制 npm 10.x |
-| 依赖安装 | 完成 | CI 使用锁文件和 `npm ci` |
-| TypeScript | 完成 | 移除旧 `.next-frontend` 类型目录，只使用标准 `.next` 类型 |
-| ESLint | 完成 | 忽略所有 `.next*`、Vercel 和 coverage 生成物，不忽略源码 |
-| 环境模板 | 完成 | `.env.example` 按运行时、工具和 smoke 分类 |
-| 密钥保护 | 完成 | `.env*` 默认忽略，仅允许 `.env.example`；忽略 `.vercel/` |
-| CI | 完成 | TypeScript、Lint、Test、Build、Prisma 与 Supabase 数据库 Job |
-| 合并门禁 | 完成 | 汇总状态为 `CI / Merge gate` |
-| CD 方案 | 完成 | Vercel Git Integration：分支 Preview，`main` Production |
-| 数据库发布 | 完成 | Supabase Migration dry-run、push、环境隔离与回滚策略已文档化 |
-| README | 完成 | 项目、功能、技术栈、架构、本地运行、变量、部署和截图位置齐全 |
-| 发布文档 | 完成 | `docs/Deployment.md` |
+| GitHub 发布 | PASS | 公开仓库 `Kirihara25/Nearby`，`main` 指向 `5cc98fe` |
+| 密钥保护 | PASS | `.env*` 默认忽略，仅 `.env.example` 进入 Git；已扫描版本库 |
+| GitHub Actions | PASS | Run `29641120011`：Quality、Database、Merge gate 全部通过 |
+| Branch Protection | PASS | `Quality gates`、`Supabase database`、`Merge gate` 均为必需检查；禁止强推/删除，管理员同样受约束 |
+| Node/npm | PASS | Node 22.23.1、npm 10.9.8；`.nvmrc`、engines、CI 一致 |
+| TypeScript / ESLint / Test / Build | PASS | 本地与 GitHub Actions 均通过；25 个测试通过，4 个真实 smoke 用例等待部署地址与账号 |
+| Supabase Migration | PASS | 本地与 Production 的 5 个 migration 版本完全一致 |
+| Supabase schema lint | PASS | 远端 `public` schema 无错误 |
+| Vercel Git Integration | PASS | `main` → Production，非生产分支 → Preview |
+| Vercel 环境变量 | PASS | 必需的两个公开 Supabase 变量已配置到 Production 与 Preview，值未进入 Git |
 
-## 3. 本地验证结果
+## 已接受限制
 
-| 检查 | 结果 | 说明 |
-|---|---|---|
-| `npm run typecheck` | PASS | Build 前后均通过 |
-| `npm run lint` | PASS | 无 ESLint 错误 |
-| `npm test` | PASS WITH SKIPS | 5 个测试文件通过、25 个测试通过；真实环境 smoke 4 项跳过 |
-| `npm run build` | PASS | Next.js 16.2.10 编译、类型检查、页面数据与 13 个静态页面生成成功 |
-| JSON / Workflow 语法 | PASS | JSON 全部可解析；Workflow 可解析且包含 3 个 Job |
-| 高风险密钥模式扫描 | PASS | 排除本地/生成目录后未发现 Service Role、GitHub、Vercel 或通用 API Secret 模式 |
-| `npm audit --omit=dev` | PASS WITH FINDINGS | 0 High、0 Critical；5 个 Moderate 来自 Next/PostCSS 构建链与 Prisma CLI 工具链 |
-| `npm run prisma:validate` | NOT VERIFIED LOCALLY | 需要使用项目规定的 Node 22.23.1 执行；CI 已固定同一版本 |
-| Supabase Migration / pgTAP | NOT VERIFIED IN THIS SESSION | 当前受限 Windows 会话无权连接 Docker API；CI 的 Ubuntu Job 会执行完整重建和数据库测试 |
-| Stable API smoke | NOT RUN | 未提供运行中 Preview 与专用测试账号，4 项按配置跳过 |
+| 风险 | 处理 |
+|---|---|
+| Preview 与 Production 暂时共用 `nearby-dev` | 仅限个人作品展示；使用专用测试账号、及时清理；正式运营前拆分数据库 |
+| `NEXT_PUBLIC_*` 在浏览器中可见 | 这是 Supabase anon/publishable key 的预期行为；安全边界由 RLS/RPC 提供，绝不使用 Service Role Key |
+| 依赖审计有 Moderate 项 | High/Critical 为 0 且会阻断 CI；继续跟踪 Next/PostCSS/Prisma 上游补丁 |
+| 暂无自定义域名 | 使用 Vercel HTTPS 域名展示；后续绑定域名时同步更新 Supabase Auth URL |
+| 地图使用回退瓦片 | 适合低流量作品演示；公开推广前配置有明确额度与许可的 Map Style/Tile 服务 |
 
-本机的 Node 20 警告不是目标发布配置：`.nvmrc`、npm engine、GitHub Actions 和 Vercel 设置均要求 Node 22。
+## 发布判定
 
-## 4. CI 合并门禁
+以下条件全部满足后改为 **GO**：
 
-`.github/workflows/ci.yml` 包含：
+- Vercel Preview 状态为 Ready，首页与 API 无持续 5xx。
+- Preview 完成注册、登录、地图、事件创建/查看、点赞、评论、关注路径验证。
+- Pull Request 的 Quality、Database、Merge gate 全绿后合并。
+- `main` 自动生成新的 Production Deployment。
+- Production URL 返回 200，核心流程通过，临时数据已清理。
 
-1. `Quality gates`：安装依赖、生产依赖审计、Prisma 校验、TypeScript、ESLint、Vitest、Production Build。
-2. `Supabase database`：启动本地 Supabase、Migration + Seed 重建、pgTAP、Seed Auth、数据库 Lint。
-3. `Merge gate`：无论上游成功或失败都会运行；任一上游 Job 非 success 即返回失败。
-
-GitHub 还需要在仓库设置中将 `CI / Merge gate` 标记为 `main` 的必需 Status Check。Workflow 文件本身不能替代仓库级 Branch Protection。
-
-## 5. 上线前必须完成
-
-- [ ] 把当前项目置于 Git 仓库并推送到 GitHub。
-- [ ] 首次运行 GitHub Actions，确认 `Quality gates` 和 `Supabase database` 均为绿色。
-- [ ] 为 `main` 启用 Pull Request、最新分支和 `CI / Merge gate` 必需检查。
-- [ ] 创建相互隔离的 Preview/Staging 与 Production Supabase 环境。
-- [ ] 对 Production 执行 `supabase db push --dry-run`、审核后再 `db push`；禁止生产 Seed。
-- [ ] 在 Vercel 配置 Preview/Production 各自的 Supabase URL 与 anon/publishable key。
-- [ ] 将 Vercel Node.js Version 设置为 22.x，Production Branch 设置为 `main`。
-- [ ] 配置 Supabase Auth Site URL 与 Redirect URLs。
-- [ ] 为 Production 配置合规且有额度保障的 MapLibre Style/Tile 服务。
-- [ ] 使用专用演示账号在 Preview 运行 Stable API smoke，不允许 skip。
-- [ ] 验证 Production 的登录、地图、事件 CRUD、图片、点赞、评论与关注。
-- [ ] 检查 Vercel/Supabase 日志，并补充作品集截图。
-
-## 6. 风险与建议
-
-| 风险 | 等级 | 处理 |
-|---|---|---|
-| 数据库测试尚未在本会话复跑 | 高 | 以 GitHub Ubuntu 数据库 Job 全绿作为必需门禁 |
-| 真实 API smoke 尚未执行 | 高 | Preview 提供隔离账号后运行 `npm run test:smoke` |
-| Branch Protection 尚未配置 | 高 | GitHub 端要求 `CI / Merge gate`，禁止直接 Push |
-| Preview 误连 Production | 高 | 使用独立 Supabase 项目/Branch，并按 Vercel Environment 分别设置变量 |
-| 默认 OSM 回退瓦片不适合作为稳定生产依赖 | 中 | 发布前配置具有明确许可、限额和 SLA 的 Map Style URL |
-| npm Audit 存在 5 个 Moderate | 中 | 当前无安全的同主版本自动修复；High/Critical 已由 CI 阻断，后续跟踪 Next/PostCSS 与 Prisma 上游补丁 |
-| 数据库回滚可能与旧应用不兼容 | 中 | Migration 使用 expand/contract；优先向前修复，应用只回滚到兼容版本 |
-| 当前没有作品集截图 | 低 | 按 `docs/screenshots/README.md` 在 Preview 环境补齐四张截图 |
-
-## 7. 发布签字
-
-| 责任方 | 状态 | 条件 |
-|---|---|---|
-| Platform / DevOps | 条件通过 | 工程文件与本地 Build 已完成 |
-| Database Security | 待签字 | CI pgTAP、RLS、RPC 与 Migration 证据 |
-| QA | 待签字 | Preview smoke、核心路径与跨用户权限证据 |
-| Tech Lead | 待签字 | P0/P1 结论、域名、监控与最终上线批准 |
-
-在三项待签字完成前，发布判定保持 **NO-GO**。
+最终执行记录以 [`Release Checklist.md`](./Release%20Checklist.md) 为准。

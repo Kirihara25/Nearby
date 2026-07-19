@@ -7,15 +7,17 @@ const config = {
   targetUserId: process.env.SMOKE_TARGET_USER_ID,
   targetEmail: process.env.SMOKE_TARGET_EMAIL,
   targetPassword: process.env.SMOKE_TARGET_PASSWORD,
+  vercelBypassSecret: process.env.SMOKE_VERCEL_BYPASS_SECRET,
 };
 
 const enabled = [config.baseUrl, config.email, config.password, config.targetUserId].every(Boolean);
 
-function httpClient(baseUrl: string) {
+function httpClient(baseUrl: string, vercelBypassSecret?: string) {
   const cookies = new Map<string, string>();
 
   return async (path: string, init: RequestInit = {}) => {
     const headers = new Headers(init.headers);
+    if (vercelBypassSecret) headers.set("x-vercel-protection-bypass", vercelBypassSecret);
     if (cookies.size) headers.set("cookie", [...cookies].map(([name, value]) => `${name}=${value}`).join("; "));
     const timeoutSignal = AbortSignal.timeout(12_000);
     const signal = init.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
@@ -35,7 +37,7 @@ async function body(response: Response) {
 }
 
 describe.skipIf(!enabled).sequential("Stable v1 real Supabase smoke", () => {
-  const request = httpClient(config.baseUrl!);
+  const request = httpClient(config.baseUrl!, config.vercelBypassSecret);
   const json = (value: unknown): RequestInit => ({
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -134,7 +136,7 @@ describe.skipIf(!enabled).sequential("Stable v1 real Supabase smoke", () => {
     expect((await body(invalidCursor) as { error: { code: string } }).error.code).toBe("VALIDATION_ERROR");
 
     if (config.targetEmail && config.targetPassword) {
-      const otherUser = httpClient(config.baseUrl!);
+      const otherUser = httpClient(config.baseUrl!, config.vercelBypassSecret);
       const otherLogin = await otherUser("/api/v1/auth/login", json({ email: config.targetEmail, password: config.targetPassword }));
       expect(otherLogin.status).toBe(200);
       const forbiddenDelete = await otherUser(`/api/v1/comments/${comment.data.id}`, { method: "DELETE" });

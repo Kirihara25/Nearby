@@ -4,6 +4,16 @@
 > Target：Vercel + Supabase Cloud  
 > Node.js：22.x（本地与 CI 基线为 22.23.1）
 
+## 当前生产实例
+
+| 资源 | 当前值 | 状态 |
+|---|---|---|
+| GitHub | [`Kirihara25/Nearby`](https://github.com/Kirihara25/Nearby) | 已发布，`main` 已保护 |
+| Vercel | [`nearby-rouge.vercel.app`](https://nearby-rouge.vercel.app) | Git Integration，`main` 自动 Production |
+| Supabase | `nearby-dev`（`urcwqexubtxtadibjrrl`，Singapore） | 经项目所有者确认作为 Production |
+
+当前作品展示阶段的 Vercel Preview 与 Production 暂时共用上述 Supabase 项目。此配置只适合低流量个人作品展示；Preview 冒烟必须使用专用测试账号并清理测试数据。进入多人协作或真实运营前，必须拆分 Preview/Staging 与 Production 数据库。
+
 ## 1. 部署拓扑
 
 Nearby 是一个模块化单体：Vercel 运行 Next.js 页面、Server Components 和 `/api/v1` Route Handlers；Supabase Cloud 提供 PostgreSQL/PostGIS、Auth 和 Storage。没有需要单独部署的 Backend 服务。
@@ -46,6 +56,7 @@ Preview 不得复用 Production 的数据库连接串、测试账号密码或运
 - `SUPABASE_DB_PASSWORD`
 - `VERCEL_TOKEN`（仅使用 CLI 部署时需要）
 - 所有 `SMOKE_*PASSWORD` 测试凭据
+- `SMOKE_VERCEL_BYPASS_SECRET`（仅用于受保护 Preview 的自动化 smoke）
 
 禁止配置任何 `NEXT_PUBLIC_*SERVICE_ROLE*` 变量，也不要把 Supabase Service Role Key 提供给浏览器应用。
 
