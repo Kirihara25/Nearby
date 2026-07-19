@@ -56,6 +56,7 @@ Preview 不得复用 Production 的数据库连接串、测试账号密码或运
 - `SUPABASE_DB_PASSWORD`
 - `VERCEL_TOKEN`（仅使用 CLI 部署时需要）
 - 所有 `SMOKE_*PASSWORD` 测试凭据
+- `SMOKE_VERCEL_BYPASS_SECRET`（仅用于受保护 Preview 的自动化 smoke）
 
 禁止配置任何 `NEXT_PUBLIC_*SERVICE_ROLE*` 变量，也不要把 Supabase Service Role Key 提供给浏览器应用。
 

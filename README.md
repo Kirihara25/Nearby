@@ -124,6 +124,7 @@ npm exec supabase -- stop
 | `SMOKE_EMAIL` / `SMOKE_PASSWORD` | 仅 smoke | 测试秘密 | 已确认的测试账号 |
 | `SMOKE_TARGET_USER_ID` | 仅 smoke | 测试环境 | 另一个测试用户 ID |
 | `SMOKE_TARGET_EMAIL` / `SMOKE_TARGET_PASSWORD` | 否 | 测试秘密 | 启用跨用户 403 smoke |
+| `SMOKE_VERCEL_BYPASS_SECRET` | 否 | 测试秘密 | 仅用于受 Vercel Deployment Protection 保护的 Preview；不要提交到 Git |
 
 `NEXT_PUBLIC_*` 会进入浏览器包，绝不能用于数据库密码、Supabase Access Token、Service Role Key 或 Vercel Token。生产、Preview 和本地开发应使用不同的 Supabase 项目或隔离环境。
 
